@@ -43,7 +43,7 @@ import {
 } from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import { schemaId, SettingsKeys } from './preferences/keys.js';
-import { buildDockBackgroundStyle } from './liquidGlass.js';
+import { buildDockBackgroundStyle, modeForColorScheme } from './liquidGlass.js';
 import { SIZE_SLIDER_DEFAULT } from './iconMetrics.js';
 
 const SERVICES_UPDATE_INTERVAL = 2500;
@@ -460,9 +460,7 @@ export default class Dash2DockLiteExt extends Extension {
       });
       this._interfaceSettings.connectObject(
         'changed::color-scheme',
-        () => {
-          // apply light/dark themeing
-        },
+        () => this._syncLiquidGlassMode(),
         this
       );
     } catch (err) {
@@ -674,6 +672,31 @@ export default class Dash2DockLiteExt extends Extension {
         this[`${name}_options`] = key.options;
       }
     });
+
+    // Liquid Glass mode isn't a user-facing choice (see preferences/keys.js --
+    // 'liquid-glass-mode' has no widget in the Settings app's Docks tab), it's
+    // driven entirely by the system's light/dark appearance setting so the
+    // dock always matches everything else. Sync once here for the value
+    // already in effect at enable() time (login, or the extension reloading)
+    // -- the changed::color-scheme listener above only fires on *later*
+    // changes, so without this the dock could start in the wrong mode until
+    // the user actually flips their appearance setting.
+    this._syncLiquidGlassMode();
+  }
+
+  // Keeps 'liquid-glass-mode' (see liquidGlass.js) in lockstep with
+  // org.gnome.desktop.interface's color-scheme, the same key/values
+  // macOS-TopBar-Gnome's own AppearanceController watches for the same
+  // purpose. Routed through _settingsKeys.setValue() rather than a direct
+  // settings.set_int() so it goes through the exact same path a user's own
+  // change would (fires the 'changed::liquid-glass-mode' handler above,
+  // updates this.liquid_glass_mode, repaints via _updateStyle()).
+  _syncLiquidGlassMode() {
+    if (!this._interfaceSettings || !this._settingsKeys) return;
+    const mode = modeForColorScheme(this._interfaceSettings.get_string('color-scheme'));
+    if (this._settingsKeys.getValue('liquid-glass-mode') !== mode) {
+      this._settingsKeys.setValue('liquid-glass-mode', mode);
+    }
   }
 
   _disableSettings() {

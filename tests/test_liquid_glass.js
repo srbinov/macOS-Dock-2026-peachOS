@@ -4,6 +4,7 @@ import {
   LIQUID_GLASS_MODE,
   buildLiquidGlassDeclarations,
   buildDockBackgroundStyle,
+  modeForColorScheme,
 } from '../liquidGlass.js';
 
 function assertIncludes(hay, needle) {
@@ -87,6 +88,13 @@ function assertEqual(actual, expected) {
   assertIncludes(css, 'border-radius: 16px');
   assertIncludes(css, 'background: rgba(10,20,30,0.4)');
   assertNotIncludes(css, 'background-gradient-direction');
+}
+
+{
+  assertEqual(modeForColorScheme('prefer-dark'), LIQUID_GLASS_MODE.DARK);
+  assertEqual(modeForColorScheme('default'), LIQUID_GLASS_MODE.LIGHT);
+  assertEqual(modeForColorScheme('prefer-light'), LIQUID_GLASS_MODE.LIGHT);
+  assertEqual(modeForColorScheme(undefined), LIQUID_GLASS_MODE.LIGHT);
 }
 
 print('ok');

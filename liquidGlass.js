@@ -33,6 +33,14 @@ export const buildLiquidGlassDeclarations = (mode) => {
   ];
 };
 
+// Liquid Glass mode isn't a manual choice -- it always follows
+// org.gnome.desktop.interface's color-scheme (see extension.js's
+// _syncLiquidGlassMode()), the same key macOS-TopBar-Gnome's own
+// AppearanceController watches for the identical reason: the dock should
+// look like the rest of peachOS, not disagree with it.
+export const modeForColorScheme = (colorScheme) =>
+  colorScheme === 'prefer-dark' ? LIQUID_GLASS_MODE.DARK : LIQUID_GLASS_MODE.LIGHT;
+
 export const buildDockBackgroundStyle = (params) => {
   const {
     liquidGlass,

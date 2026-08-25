@@ -1,8 +1,6 @@
 {
-  "name": "dash2dock-lite",
-  "version": "1.0.39",
-  "main": "index.js",
-  "repository": "git@github.com:icedman/dash2dock-lite",
-  "author": "icedman <m4rvin2005@gmail.com>",
-  "license": "GPLv3"
+  "name": "macos-dock-2026-peachos",
+  "version": "1.0.0",
+  "description": "macOS Dock 2026 peachOS — a macOS-style GNOME Shell dock",
+  "license": "GPL-3.0-or-later"
 }

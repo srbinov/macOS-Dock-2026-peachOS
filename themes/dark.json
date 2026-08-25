@@ -1,4 +1,6 @@
 {
+    "liquid-glass": true,
+    "liquid-glass-mode": 0,
     "background-color": [
         0,
         0,
@@ -61,6 +63,8 @@
         1,
         0.4333333373069763
     ],
+    "trash-icon": true,
+    "downloads-icon": true,
     "icon-effect": 0,
     "icon-effect-color": [
         0.9633333086967468,

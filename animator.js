@@ -10,6 +10,7 @@ const Point = Graphene.Point;
 import { Dot } from './apps/dot.js';
 import { DockPosition } from './dock.js';
 import { Vector } from './vector.js';
+import { separatorOverlayStyle, separatorOverlaySize } from './iconGeometry.js';
 
 import { DockItemDotsOverlay, DockItemBadgeOverlay } from './dockItems.js';
 import {
@@ -40,6 +41,7 @@ export let Animator = class {
       this._renderers = [];
       this._dots = [];
       this._badges = [];
+      this._separatorRenderers = [];
     }
     this._computed = null;
   }
@@ -52,6 +54,7 @@ export let Animator = class {
       this._renderers = [];
       this._dots = [];
       this._badges = [];
+      this._separatorRenderers = [];
     }
   }
 
@@ -65,8 +68,10 @@ export let Animator = class {
       this._renderers = [];
       this._dots = [];
       this._badges = [];
+      this._separatorRenderers = [];
     }
     this._target = dock.renderArea;
+    this._separatorRenderers = this._separatorRenderers || [];
 
     while (this._renderers.length < count) {
       // renderer
@@ -98,6 +103,19 @@ export let Animator = class {
       this._renderers[i].visible = false;
       this._dots[i].visible = false;
       this._badges[i].visible = false;
+    }
+
+    let separatorCount = (dock._separators || []).length;
+    while (this._separatorRenderers.length < separatorCount) {
+      let sep = new St.Widget({
+        name: 'd2daSeparator',
+        reactive: false,
+      });
+      dock.renderArea.add_child(sep);
+      this._separatorRenderers.push(sep);
+    }
+    for (let i = separatorCount; i < this._separatorRenderers.length; i++) {
+      this._separatorRenderers[i].visible = false;
     }
 
     return true;
@@ -901,31 +919,66 @@ export let Animator = class {
       }
     });
 
-    // separators
-    dock._separators.forEach((actor) => {
-      let prev = actor._prev; // get_previous_sibling() || actor._prev;
-      let next = actor._next; // get_next_sibling();
-      if (prev && next && prev._icon && next._icon) {
-        actor.translationX =
-          (prev._icon.translationX + next._icon.translationX) / 2;
-        actor.translationY =
-          (prev._icon.translationY + next._icon.translationY) / 2;
-        let thickness = dock.extension.separator_thickness || 0;
-        //! use ifs for more readability
-        actor.width = !vertical
-          ? thickness + 0.5
-          : iconSize * 0.5 * scaleFactor;
-        actor.height = vertical
-          ? thickness + 0.5
-          : iconSize * 0.75 * scaleFactor;
-        actor.visible = thickness > 0;
+    // separators: the dash widget is a layout ghost (icons drawn in
+    // renderArea). Paint the line there so it stays visible at rest,
+    // not only while hover animation is running.
+    let separatorRgba = dock.extension._style
+      ? dock.extension._style.rgba(dock.extension.separator_color)
+      : '255,255,255,0.4';
+    let thickness = dock.extension.separator_thickness || 0;
+    dock._separators.forEach((actor, i) => {
+      actor.opacity = 0;
+      let overlay = this._separatorRenderers[i];
+      if (!overlay) {
+        return;
       }
+      if (thickness <= 0) {
+        overlay.visible = false;
+        actor.visible = false;
+        return;
+      }
+      actor.visible = true;
 
-      let any = next ?? prev;
-      if (!vertical && any) {
-        actor.translationY = any.height / 2 - actor.height / 2;
-      } else if (vertical && any) {
-        // actor.translationX = any.width / 2 - actor.width / 2;
+      let size = separatorOverlaySize(
+        iconSize,
+        thickness,
+        vertical,
+        scaleFactor
+      );
+      if (!vertical) {
+        actor.width = size.width + 8;
+        actor.height = 1;
+      } else {
+        actor.height = size.height + 8;
+        actor.width = 1;
+      }
+      overlay.width = size.width;
+      overlay.height = size.height;
+      overlay.style = separatorOverlayStyle(separatorRgba);
+      overlay.opacity = 255;
+
+      let prev = actor._prev;
+      let next = actor._next;
+      let prevR = prev && prev._renderer;
+      let nextR = next && next._renderer;
+      if (prevR && nextR && prevR.visible && nextR.visible) {
+        if (!vertical) {
+          let prevRight = prevR.x + prevR.width * (prevR.scaleX || 1);
+          let nextLeft = nextR.x;
+          overlay.x = (prevRight + nextLeft) / 2 - overlay.width / 2;
+          overlay.y =
+            prevR.y +
+            (prevR.height * (prevR.scaleY || 1) - overlay.height) / 2;
+        } else {
+          let prevBottom = prevR.y + prevR.height * (prevR.scaleY || 1);
+          let nextTop = nextR.y;
+          overlay.y = (prevBottom + nextTop) / 2 - overlay.height / 2;
+          overlay.x =
+            prevR.x + (prevR.width * (prevR.scaleX || 1) - overlay.width) / 2;
+        }
+        overlay.visible = true;
+      } else {
+        overlay.visible = false;
       }
     });
 

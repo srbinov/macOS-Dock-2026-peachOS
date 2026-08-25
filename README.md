@@ -1,134 +1,279 @@
-<br/>
-<p align="center">
-  <h3 align="center">Dash2Dock Animated</h3>
+# macOS Dock 2026 peachOS
 
-  <p align="center">
-    A GNOME Shell 40+ Extension
-    <br/>
-    <br/>
-  </p>
-</p>
+A macOS-style dock for GNOME Shell: liquid glass plate, hover magnification, autohide, trash/downloads, and a single **Size** slider that scales icons and the dock together.
 
-[!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/icedman)
+This is a fork of [Dash2Dock Animated](https://github.com/icedman/dash2dock-lite) by icedman, rebranded and tuned for peachOS.
 
-![Contributors](https://img.shields.io/github/contributors/icedman/dash2dock-lite?color=dark-green) ![Forks](https://img.shields.io/github/forks/icedman/dash2dock-lite?style=social) ![Stargazers](https://img.shields.io/github/stars/icedman/dash2dock-lite?style=social) ![Issues](https://img.shields.io/github/issues/icedman/dash2dock-lite) ![License](https://img.shields.io/github/license/icedman/dash2dock-lite) 
+| | |
+| --- | --- |
+| **Extension name** | macOS Dock 2026 peachOS |
+| **UUID** | `macos-dock-2026-peachos@peachos` |
+| **GNOME** | 46, 47, 48, 49, 50 |
+| **Install path** | `~/.local/share/gnome-shell/extensions/macos-dock-2026-peachos@peachos/` |
 
-![Screen Shot](https://raw.githubusercontent.com/icedman/dash2dock-lite/main/screenshots/Screenshot%20from%202024-03-19%2015-31-27.png)
+Do **not** run this at the same time as Dash2Dock Lite, Dash to Dock, Ubuntu Dock, or an older `macos-dock-2.00@local` copy. Disable those first.
 
-### Notice
+## Install
 
-* Supports Gnome 42, 43, 44, 45, 46, 47, 48, 49
-* Initial support for Gnome 50
-* Prior versions are largely unsupported
+### 1. Requirements
 
-### Features
+- GNOME Shell 46 or newer
+- `glib-compile-schemas` (`libglib2.0-bin` on Debian/Ubuntu, `glib2` on Fedora)
+- `make`, `git`
 
-* Multi-monitor support (new!)
-* Dash docked at the desktop
-* Animated dock icons
-* Resize icons
-* Autohide/intellihide
-* Dock positions: bottom, top, left, right
-* Scrollwheel to cycle windows
-* Click to maximize/minimize windows
-* Style top panel
-* Panel mode
-* Show/Hide Apps icon
-* Analog clock
-* Dynamic calendar
-* Dynamic trash icon
-* Mounted devices
-* Downloads icon with fan animation (new!)
-* Icon color effects(Tint, Monochrome)
-* Custom icons
+Optional:
 
-### Third-Party Compatibility
+- [Compiz-alike Magic Lamp](https://extensions.gnome.org/extension/3740/compiz-alike-magic-lamp-effect/) if you want the genie minimize animation
+- ImageMagick if you turn on top-bar wallpaper blur
 
-* Compiz Magic Lamp Animation
-* Blur my Shell
+### 2. Clone and install
 
-### Prerequisites
-
-Requirements:
-
-* GNOME Shell (version 42+)
-
-### Installation
-
-Manual Installation: 
-- Clone this repo
 ```bash
-$ git clone https://github.com/icedman/dash2dock-lite.git
-```
-- Use the `Makefile` to build and install
-```bash 
-$ cd dash2dock-lite
-$ make
+git clone <REPO_URL>
+cd macos-dock-2026-peachos
+make install
 ```
 
-Using the AUR (Arch User Repository):
-*This requires an Arch-based distribution to work:*
+`make install` compiles the settings schema and copies the extension into:
+
+```text
+~/.local/share/gnome-shell/extensions/macos-dock-2026-peachos@peachos/
+```
+
+### 3. Enable it
+
+**X11:** press `Alt+F2`, type `r`, press Enter, then:
+
 ```bash
-$ git clone https://aur.archlinux.org/gnome-shell-extension-dash2dock-lite.git
-$ makepkg -si
+gnome-extensions enable macos-dock-2026-peachos@peachos
 ```
 
-From Gnome Extensions Repository
+**Wayland:** log out and log back in (or reboot), then run the same `gnome-extensions enable` command if it is not already on.
 
-Visit [https://extensions.gnome.org/extension/4994/dash2dock-lite/](https://extensions.gnome.org/extension/4994/dash2dock-lite/)
+Open settings with:
 
-## Theme Support
+```bash
+gnome-extensions prefs macos-dock-2026-peachos@peachos
+```
 
-Export your settings under Style > Themes Button > "Export"...
+Or use **GNOME Extensions** / **Extension Manager** → macOS Dock 2026 peachOS → Settings.
 
-This will be saved to ```/tmp/theme.json```. Edit this json file and save under ```~/.config/d2da/themes``` or at ```{extension_path}/dash2dock-animated/themes``` so that it becomes available at the extension settings app.
+### 4. Reload after updates
 
-## Custom Icons
+```bash
+cd macos-dock-2026-peachos
+git pull
+make install
+```
 
-Create a folder under ```sh~/.config/d2da/icons``` and place here your SVG icons. Then create a file under ```sh~/.config/d2da/icons.json``` and create a mapping file with the following format:
+Then disable and re-enable the extension, or log out on Wayland.
+
+### Uninstall
+
+```bash
+gnome-extensions disable macos-dock-2026-peachos@peachos
+rm -rf ~/.local/share/gnome-shell/extensions/macos-dock-2026-peachos@peachos
+```
+
+Log out on Wayland (or `Alt+F2` → `r` on X11) so GNOME drops it.
+
+---
+
+## Settings
+
+Preferences are four pages: **General**, **Style**, **Icons**, and **Tweak**.
+
+### General
+
+**Dock**
+
+| Setting | What it does |
+| --- | --- |
+| Preferred Monitor | Which display gets the dock. |
+| Preferred Dock Location | Bottom, top, left, or right. |
+| Multi-Monitor Strategy | How extra monitors are handled when more than one display is connected. |
+
+**Animation**
+
+| Setting | What it does |
+| --- | --- |
+| Animate Icons | Hover magnification / macOS-style icon animation. Turn this off for a static dock. |
+| Opening Animation | Bounce an icon when you launch an app. |
+| Lamp Animation | Aim Compiz Magic Lamp at the app’s dock icon on minimize. Needs the Magic Lamp extension. Can be unstable; toggle may need an extension restart. |
+
+**Autohide**
+
+| Setting | What it does |
+| --- | --- |
+| Autohide Icons | Hide the dock when it would cover windows or in fullscreen. |
+| Dodge Only | Only hide when overlapping a window / fullscreen — not a full always-hide. |
+| Pressure Sense | Push the pointer into the screen edge to reveal a hidden dock. |
+| Peek Icons | Show a sliver of the icons while the dock is hidden. |
+
+**Debug**
+
+| Setting | What it does |
+| --- | --- |
+| Visual Indicators | Overlay debug marks while animations run. Leave off unless you are debugging. |
+| Test | Runs a long self-test; output goes to `journalctl`. |
+| Reset Settings | Restore every preference to defaults. |
+
+### Style
+
+**Icons**
+
+| Setting | What it does |
+| --- | --- |
+| **Size** | One slider for icon size **and** dock size (they stay linked). Left is 8px, about 0.2 is 32px, right is 128px. |
+| Icons Spacing | Gap between icons. Negative values pack them tighter. |
+| Icon Effect | Color treatment (none / tint / monochrome). |
+| Icon Effect Color | Tint color when an effect is on. |
+| Icon Shadow | Drop shadow under icons. |
+| Separator Thickness | Line between app icons and trash/downloads. `0` hides it. |
+| Separator Color | Color of that separator. |
+
+**Focused Icon Background**
+
+| Setting | What it does |
+| --- | --- |
+| Background Color | Plate behind the focused app icon. |
+| Border Radius / Thickness / Color | Outline around that plate. |
+
+**Dash**
+
+| Setting | What it does |
+| --- | --- |
+| Panel Mode | Stretch the dock into a full-width (or full-height) panel. |
+| Edge Distance | Gap between the dock and the screen edge. |
+| Dock padding | Extra padding inside the glass plate. Size already grows the plate with the icons; this is extra inset. |
+| Border Radius / Thickness / Color | Dock plate outline. Ignored while Liquid Glass is on. |
+| **Liquid Glass** | Frosted plate with a top highlight and glass rim (macOS-style). Does not use Shell blur effects. |
+| Glass Mode | Dark charcoal or light white glass. Only used when Liquid Glass is on. |
+| Background Color | Solid dock fill. Ignored while Liquid Glass is on. |
+| Background Blur | Wallpaper blur via Blur My Shell. Unstable — prefer Liquid Glass. |
+| Transparent Background on Overview | Hide the dock plate in Activities overview. |
+
+**App Indicators**
+
+| Setting | What it does |
+| --- | --- |
+| Running Indicator Style | Dots, dashes, squares, etc. under open apps. |
+| Running Indicator Size | Size of that mark. |
+| Indicator Color | Color of the running mark. |
+| Notification Badge Style / Size / Color | Badge on apps with notifications. |
+
+**Topbar**
+
+Optional styling of GNOME’s top panel: enable **Customize**, then border, background, foreground, blur (needs ImageMagick), and transparent-in-overview.
+
+**Label**
+
+Tooltips / icon labels: enable **Customize**, then radius, border, colors. **Hide Labels** turns them off entirely.
+
+**Themes**
+
+Export the current style as JSON (`/tmp/theme.json`). Copy it to `~/.config/d2da/themes/` to reuse it from the Themes menu.
+
+### Icons
+
+**Visibility**
+
+| Setting | What it does |
+| --- | --- |
+| Favorite Apps Only | Only pinned apps; hide other running apps. |
+| Apps Icon | Show the app-grid / overview button. |
+| Apps Icon at Front | Put that button on the left (or top) instead of the end. |
+
+**Dynamic icons**
+
+| Setting | What it does |
+| --- | --- |
+| Trash | Trash can with Empty Trash. On by default. |
+| Mounted Devices | Icons for mounted volumes. |
+| Downloads | Downloads folder, with recent files. On by default. |
+| Rotate labels | Spin labels on the downloads fan-out. |
+| Downloads folder | Optional folder to watch instead of the default Downloads. |
+| Maximum Recent Items | How many recent download items to show. |
+
+**Custom drawn icons**
+
+| Setting | What it does |
+| --- | --- |
+| Clock | Analog clock. Pin GNOME Clocks to the dock. |
+| Clock Style | Clock face variant. |
+| Calendar | Calendar widget. Pin GNOME Calendar to the dock. |
+| Calendar Style | Calendar face variant. |
+
+### Tweak
+
+**Animation**
+
+| Setting | What it does |
+| --- | --- |
+| Magnification | How large icons grow on hover. |
+| Spread | How far neighbors move out of the way. |
+| Rise | How far icons lift off the dock. |
+| Rise Curve | Easing for that lift. |
+| Bounce Height / Frequency | Click bounce. |
+| Items Angle | Angle of the downloads/folder fan-out. |
+
+**Autohide**
+
+| Setting | What it does |
+| --- | --- |
+| Autohide Speed | How fast the dock slides away. |
+| Pressure Sensitivity | How hard you have to push the edge to reveal it. |
+
+**Blur background**
+
+| Setting | What it does |
+| --- | --- |
+| Blur Quality | Resolution of wallpaper blur (higher = slower startup). |
+| Disable at Overview | Skip blur in Activities overview. |
+
+**Performance**
+
+| Setting | What it does |
+| --- | --- |
+| Icon Quality | Icon texture resolution. Higher looks sharper and uses more GPU/CPU. |
+| Framerate | Animation FPS. High is smoother and heavier. |
+
+**Behavior** (these are mostly shortcuts, not toggles)
+
+- Scroll over an icon to cycle its windows. Hold `Ctrl` to stay on the current workspace.
+- Click a running icon to minimize. `Shift`+click to maximize.
+- `Ctrl`+click to launch a new window.
+- **Monitor Filter** limits those actions to the current display.
+
+---
+
+## Custom icons and config
+
+Optional overrides live under `~/.config/d2da/`.
+
+**Icons** — `~/.config/d2da/icons.json`:
 
 ```json
 {
   "icons": {
-     "view-app-grid-symbolic": "icons/show-apps-icon.svg",
-     "user-trash": "icons/my-own-trash.svg",
-     "user-trash-full": "icons/my-own-trash-full.svg"
+    "view-app-grid-symbolic": "icons/show-apps-icon.svg",
+    "user-trash": "icons/my-own-trash.svg",
+    "user-trash-full": "icons/my-own-trash-full.svg"
   }
 }
 ```
 
-You may also use **icon names** from your favorite icon theme. And use the following format:
+Put SVG files in `~/.config/d2da/icons/`, or use icon-theme names instead of paths. You can also map by app id:
 
 ```json
 {
-  "icons": {
-     "view-app-grid-symbolic": "show-apps-icon",
-     "user-trash": "trash",
-     "user-trash-full": "trash-full"
+  "apps": {
+    "spotify_spotify": "icons/spotify.svg"
   }
 }
 ```
 
-The icons ```show-apps-icon, trash, trash-full``` must be available on your icons theme folder. 
-
-Alternatively, you may override icons via app id:
-
-```json
-{
-   "apps": {
-      "spotify_spotify": "icons/spotify.svg"
-   }
-}
-```
-
-Check the log to see the icon names currently being used by Dash2Dock Animated. Search for log text such assets
-
-```sh
-Icon created "user-trash"
-```
-## Custom Config
-
-Create a file ```config.json``` under the folder ```~/.config/d2da/```
+**Config** — `~/.config/d2da/config.json`:
 
 ```json
 {
@@ -136,59 +281,27 @@ Create a file ```config.json``` under the folder ```~/.config/d2da/```
   "icon-size": "24"
 }
 ```
-* Disable then enable extension to load config
-* file-explorer overrides the default "nautilus"
-* icon-size overrides the icon scale from the preferences panel
 
-## Custom CSS
+`icon-size` here is a pixel override and wins over the Size slider. Disable and re-enable the extension after editing this file.
 
-Create a file ```style.css``` under the folder ```~/.config/d2da/```
+**CSS** — `~/.config/d2da/style.css` if you want extra styling.
 
-For now, you will have to do some little digging with LookingGlass to know the names and style classes.
+## Troubleshooting
 
-## Blurred Background
-
-Blurred background feature requires **imagemagick** to be install in the system. This generates the blurred image based of the desktop wallpaper.
-
-## Gnome 42, 43, 44
-
-Build and install Dash2Dock Animated for prior versions (before Gnome 45)
-
-```make g44```
-
-## Bug Reporting
-
-When reporting bugs. Please indicate the following:
-
-* Linux Flavor/Distribution and version
-* Gnome version (45.xx)
-* Dash2Dock Animated release number
-
-Check for any exceptions in the logs by running the following at the terminal:
-
-```sh
+```bash
 journalctl /usr/bin/gnome-shell -f -o cat
 ```
 
-To check incompatibilities with other extensions, try running Dash2Dock Animated with other extensions disabled.
+Look for `macos-dock-2026-peachos`. On Wayland, a settings change that seems stuck usually needs a log out, not just disable/enable.
 
-To check for lag or inefficiency. Run the following in the terminal and observer gnome-shell CPU usage.
+If the dock never appears, confirm no other dock extension is enabled:
 
-```sh
-top -d 0.5
+```bash
+gnome-extensions list --enabled
 ```
 
-On my old Dell XPS13 i5-6200U. CPU usage is about 50% with icons quality high, frame rate high, shadows on.
+## Credits and license
 
-Please be specific on the errors encountered. Add screenshots whenever possible.
+Based on **Dash2Dock Animated / Dash2Dock Lite** by icedman. Original project: https://github.com/icedman/dash2dock-lite
 
-## Testing Rig
-
-* Fedora 43 (Gnome 49)
-* Arch Linux (Gnome 49)
-* Fedora 37 Live (Gnome 42)
-* Ubuntu 23 (Gnome 45)
-
-## License
-
-Distributed under the GPL 3.0 License. See [LICENSE](https://github.com/icedman/dash2dock-lite/blob/main/LICENSE) for more information.
+Distributed under the GNU GPL. See [LICENSE](LICENSE).

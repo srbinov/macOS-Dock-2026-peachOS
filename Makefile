@@ -1,3 +1,6 @@
+UUID = macos-dock-2026-peachos@peachos
+EXTDIR = $(HOME)/.local/share/gnome-shell/extensions/$(UUID)
+
 all: build install lint
 
 .PHONY: build install
@@ -7,14 +10,14 @@ build:
 
 install: build
 	echo "installing..."
-	rm -rf ~/.local/share/gnome-shell/extensions/dash2dock-lite@icedman.github.com/
-	mkdir -p ~/.local/share/gnome-shell/extensions/dash2dock-lite@icedman.github.com/
-	cp -R ./* ~/.local/share/gnome-shell/extensions/dash2dock-lite@icedman.github.com/
-	rm -rf ~/.local/share/gnome-shell/extensions/dash2dock-lite@icedman.github.com/build
-	rm -rf ~/.local/share/gnome-shell/extensions/dash2dock-lite@icedman.github.com/Makefile
-	rm -rf ~/.local/share/gnome-shell/extensions/dash2dock-lite@icedman.github.com/tests
-	rm -rf ~/.local/share/gnome-shell/extensions/dash2dock-lite@icedman.github.com/tools
-	rm -rf ~/.local/share/gnome-shell/extensions/dash2dock-lite@icedman.github.com/screenshots
+	rm -rf $(EXTDIR)/
+	mkdir -p $(EXTDIR)/
+	cp -R ./* $(EXTDIR)/
+	rm -rf $(EXTDIR)/build
+	rm -rf $(EXTDIR)/Makefile
+	rm -rf $(EXTDIR)/tests
+	rm -rf $(EXTDIR)/tools
+	rm -rf $(EXTDIR)/screenshots
 
 clean:
 	rm -rf ./build
@@ -40,16 +43,16 @@ publish:
 	rm -rf build/imports*.js
 	rm -rf build/apps/mount-dash2dock-lite.desktop
 	cd build ; \
-	zip -qr ../dash2dock-lite@icedman.github.com.zip .
+	zip -qr ../$(UUID).zip .
 
 install-zip:
 	echo "installing zip..."
-	rm -rf ~/.local/share/gnome-shell/extensions/dash2dock-lite@icedman.github.com
-	mkdir -p ~/.local/share/gnome-shell/extensions/dash2dock-lite@icedman.github.com/
-	unzip -q dash2dock-lite@icedman.github.com.zip -d ~/.local/share/gnome-shell/extensions/dash2dock-lite@icedman.github.com/
+	rm -rf $(EXTDIR)
+	mkdir -p $(EXTDIR)/
+	unzip -q $(UUID).zip -d $(EXTDIR)/
 
 test-prefs:
-	gnome-extensions prefs dash2dock-lite@icedman.github.com
+	gnome-extensions prefs $(UUID)
 
 test-shell: install
 	env GNOME_SHELL_SLOWDOWN_FACTOR=1 \
@@ -72,8 +75,8 @@ g44: build
 	mkdir -p ./build/effects
 	mkdir -p ./build/preferences
 	python3 ./tools/transpile.py
-	rm -rf ~/.local/share/gnome-shell/extensions/dash2dock-lite@icedman.github.com/
-	mkdir -p ~/.local/share/gnome-shell/extensions/dash2dock-lite@icedman.github.com/
+	rm -rf $(EXTDIR)/
+	mkdir -p $(EXTDIR)/
 	cp -R ./schemas ./build
 	cp -R ./themes ./build
 	cp -R ./ui ./build
@@ -86,15 +89,15 @@ g44: build
 	cp ./README* ./build
 	cp ./stylesheet.css ./build
 	cp ./apps/recents.js ./build/apps
-	cp -r ./build/* ~/.local/share/gnome-shell/extensions/dash2dock-lite@icedman.github.com/
+	cp -r ./build/* $(EXTDIR)/
 
 publish-g44: g44
 	echo "publishing..."
 	cd build ; \
-	zip -qr ../dash2dock-lite@icedman.github.com.zip .
+	zip -qr ../$(UUID).zip .
 
 test-prefs-g44: g44
-	gnome-extensions prefs dash2dock-lite@icedman.github.com
+	gnome-extensions prefs $(UUID)
 
 test-shell-g44: g44
 	env GNOME_SHELL_SLOWDOWN_FACTOR=2 \

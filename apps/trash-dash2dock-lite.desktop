@@ -10,5 +10,5 @@ Actions=trash
 
 [Desktop Action trash]
 Name=Empty Trash
-Exec={extension_path}/dash2dock-lite@icedman.github.com/apps/empty-trash.sh
+Exec={extension_path}/macos-dock-2026-peachos@peachos/apps/empty-trash.sh
 Terminal=true

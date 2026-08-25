@@ -43,6 +43,8 @@ import {
 } from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import { schemaId, SettingsKeys } from './preferences/keys.js';
+import { buildDockBackgroundStyle } from './liquidGlass.js';
+import { SIZE_SLIDER_DEFAULT } from './iconMetrics.js';
 
 const SERVICES_UPDATE_INTERVAL = 2500;
 
@@ -187,7 +189,7 @@ export default class Dash2DockLiteExt extends Extension {
 
     this.listeners = [];
     this.scale = 1.0;
-    this.icon_size = 0;
+    this.icon_size = SIZE_SLIDER_DEFAULT;
     this.icon_quality = ANIM_ICON_QUALITY;
 
     this._style = new Style();
@@ -201,6 +203,15 @@ export default class Dash2DockLiteExt extends Extension {
     // animations are always on - but may be muted
     if (!this._settingsKeys.getValue('animate-icons')) {
       this._settingsKeys.setValue('animate-icons', true);
+    }
+
+    // Size slider now scales icons and dock together. Kill Shrink Icons so
+    // it cannot fight the slider, and remap the old default (0 = 32px).
+    if (this.shrink_icons) {
+      this._settingsKeys.setValue('shrink-icons', false);
+      if ((this.icon_size || 0) <= 0) {
+        this._settingsKeys.setValue('icon-size', SIZE_SLIDER_DEFAULT);
+      }
     }
 
     Main.overview.dash.__box = Main.overview.dash._box;
@@ -233,7 +244,7 @@ export default class Dash2DockLiteExt extends Extension {
     this._queryDisplay();
     // this.startUp();
 
-    console.log('dash2dock-lite enabled');
+    console.log('macos-dock-2026-peachos enabled');
 
     // to allow dynamic imports
     this._loTimer.runOnce(() => {
@@ -279,7 +290,7 @@ export default class Dash2DockLiteExt extends Extension {
     this.icon_theme = null;
 
     Main.overview.d2dl = null;
-    console.log('dash2dock-lite disabled');
+    console.log('macos-dock-2026-peachos disabled');
   }
 
   animate(settings = {}) {
@@ -633,6 +644,8 @@ export default class Dash2DockLiteExt extends Extension {
         case 'background-color':
         case 'blur-resolution':
         case 'blur-background':
+        case 'liquid-glass':
+        case 'liquid-glass-mode':
           this.integrations.hookBms();
           this._updateBlurredBackground();
           this._updateStyle();
@@ -954,17 +967,8 @@ export default class Dash2DockLiteExt extends Extension {
     this._hiTimer.initialize(this.animationInterval);
   }
 
-  _updateShrink(disable) {
-    if (this.shrink_icons && !disable) {
-      this.scale = 0.8; // * rescale_modifier;
-    } else {
-      this.scale = 1.0; // * rescale_modifier;
-    }
-    if (this.animate_icons) {
-      // this._animators().forEach((animator) => {
-      //   animator.relayout();
-      // });
-    }
+  _updateShrink(_disable) {
+    this.scale = 1.0;
   }
 
   _updateMultiMonitorPreference() {
@@ -1012,15 +1016,19 @@ export default class Dash2DockLiteExt extends Extension {
     // dash
     {
       let r = rads[Math.floor(this.border_radius)];
-      let ss = [];
       if (this.panel_mode) {
         r = 0;
       }
-      ss.push(`border-radius: ${r}px;`);
       this.computed_border_radius = r;
       let rgba = this._style.rgba(this.background_color);
-      ss.push(`background: rgba(${rgba});`);
-      styles.push(`#d2daBackground { ${ss.join(' ')}}`);
+      let dashStyle = buildDockBackgroundStyle({
+        liquidGlass: this.liquid_glass,
+        glassMode: this.liquid_glass_mode,
+        borderRadius: r,
+        panelMode: this.panel_mode,
+        backgroundRgba: rgba,
+      });
+      styles.push(`#d2daBackground { ${dashStyle} }`);
     }
 
     // icon backgrounds
@@ -1112,7 +1120,9 @@ export default class Dash2DockLiteExt extends Extension {
 
     if (this.separator_thickness) {
       let rgba = this._style.rgba(this.separator_color);
-      styles.push(`.dash-separator { background-color: rgba(${rgba}); }`);
+      styles.push(
+        `.dash-separator { background-color: rgba(${rgba}) !important; }`
+      );
     }
 
     this._style.build('custom-d2dl', styles);
@@ -1128,7 +1138,9 @@ export default class Dash2DockLiteExt extends Extension {
     // no longer necessary<<<?
 
     let border_style = '';
-    if (this.border_thickness /* && !this._disable_borders */) {
+    // Liquid glass already paints its own rim; stacking the user border
+    // on top would flatten the highlight.
+    if (!this.liquid_glass && this.border_thickness /* && !this._disable_borders */) {
       let rgba = this._style.rgba(this.border_color);
       border_style = `border: ${this.border_thickness}px solid rgba(${rgba}) !important;`;
     }

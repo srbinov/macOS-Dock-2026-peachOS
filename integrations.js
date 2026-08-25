@@ -1,4 +1,7 @@
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import Shell from 'gi://Shell';
+import Meta from 'gi://Meta';
+import { matchIconForApp, lampTargetFromIcon } from './iconGeometry.js';
 
 // these are hacks to make Dash2Dock Animated compatible with other Extensions
 //
@@ -17,19 +20,22 @@ export const Integrations = class {
     let compiz = Main.extensionManager.lookup(
       'compiz-alike-magic-lamp-effect@hermes83.github.com'
     );
-    if (compiz && compiz.stateObj) {
-      let stateObj = compiz.stateObj;
-      this._compiz = stateObj;
-      if (stateObj._getIcon && !hook) {
-        stateObj.getIcon = stateObj._getIcon;
-        stateObj._getIcon = null;
+    if (!compiz || !compiz.stateObj) {
+      return;
+    }
+    let stateObj = compiz.stateObj;
+    this._compiz = stateObj;
+    if (hook) {
+      if (!stateObj._getIcon) {
+        stateObj._getIcon = stateObj.getIcon.bind(stateObj);
       }
-      if (!stateObj._getIcon && hook) {
-        stateObj._getIcon = stateObj.getIcon;
-        if (this.extension.lamp_app_animation) {
-          stateObj.getIcon = this.compiz_getIcon.bind(this);
-        }
-      }
+      // Always override: the stock getIcon aims at the hidden GNOME dash
+      // (screen center). The lamp-app-animation switch only used to
+      // install this hook, so the effect never hit our icons.
+      stateObj.getIcon = this.compiz_getIcon.bind(this);
+    } else if (stateObj._getIcon) {
+      stateObj.getIcon = stateObj._getIcon;
+      stateObj._getIcon = null;
     }
   }
 
@@ -38,107 +44,180 @@ export const Integrations = class {
     this._compiz = null;
   }
 
-  // override compiz getIcon
-  compiz_getIcon(actor) {
-    let [success, icon] = actor.meta_window.get_icon_geometry();
-    if (success) {
-      return icon;
+  _createRect(x, y, width, height) {
+    let props = {
+      x: Math.round(x),
+      y: Math.round(y),
+      width: Math.max(1, Math.round(width)),
+      height: Math.max(1, Math.round(height)),
+    };
+    if (Meta.Rectangle) {
+      return new Meta.Rectangle(props);
     }
-
-    let docks = this.extension.docks;
-
-    let monitor = Main.layoutManager.monitors[actor.meta_window.get_monitor()];
-    let dock = docks.find((d) => d._monitorIndex == monitor.index);
-
-    if (!dock) {
-      return { x: monitor.x, y: monitor.y, width: 0, height: 0 };
+    try {
+      return new imports.gi.Mtk.Rectangle(props);
+    } catch (err) {
+      return props;
     }
+  }
 
-    let dashIcon = null;
-
-    let sz = dock._preferredIconSize();
-    let ofs = 0;
-    if (sz) {
-      let scale = dock.getMonitor().geometry_scale || 1;
-      ofs = (sz / 2) * scale;
+  _iconScreenRect(icon) {
+    let candidates = [icon._renderer, icon._icon, icon].filter((a) => a);
+    for (let i = 0; i < candidates.length; i++) {
+      let actor = candidates[i];
+      if (!actor.get_transformed_position) {
+        continue;
+      }
+      let pos = actor.get_transformed_position();
+      if (
+        !pos ||
+        !Number.isFinite(pos[0]) ||
+        !Number.isFinite(pos[1])
+      ) {
+        continue;
+      }
+      let width = actor.width || 0;
+      let height = actor.height || 0;
+      if (actor.get_transformed_size) {
+        let sz = actor.get_transformed_size();
+        if (sz && sz[0] > 0 && sz[1] > 0) {
+          width = sz[0];
+          height = sz[1];
+        }
+      }
+      if (width <= 0 || height <= 0) {
+        continue;
+      }
+      return { x: pos[0], y: pos[1], width, height };
     }
+    return null;
+  }
 
-    let pids = null;
-    let pid = actor.get_meta_window()
-      ? actor.get_meta_window().get_pid()
-      : null;
-    if (pid) {
-      dock.dash._box
-        .get_children()
-        .filter(
-          (dashElement) =>
-            dashElement.child &&
-            dashElement.child._delegate &&
-            dashElement.child._delegate.app
-        )
-        .forEach((dashElement) => {
-          pids = dashElement.child._delegate.app.get_pids();
-          if (pids && pids.indexOf(pid) >= 0) {
-            let renderer = dashElement;
-            if (dashElement._renderer) {
-              dashElement = dashElement._renderer;
-            }
-            let transformed_position = dashElement.get_transformed_position();
-            if (
-              transformed_position &&
-              transformed_position[0] &&
-              transformed_position[1]
-            ) {
-              dashIcon = {
-                x: transformed_position[0],
-                y: transformed_position[1],
-                width: 0,
-                height: 0,
-              };
-              return;
-            }
+  _dockIconRecords() {
+    let records = [];
+    (this.extension.docks || []).forEach((dock) => {
+      (dock._icons || []).forEach((icon) => {
+        let app = icon._appwell?.app;
+        if (!app) {
+          return;
+        }
+        let rect = this._iconScreenRect(icon);
+        if (!rect) {
+          return;
+        }
+        let pids = [];
+        try {
+          pids = app.get_pids ? app.get_pids() : [];
+        } catch (err) {
+          pids = [];
+        }
+        records.push({
+          dock,
+          icon,
+          appId: app.get_id(),
+          pids,
+          ...rect,
+        });
+      });
+    });
+    return records;
+  }
+
+  _iconForWindow(metaWindow) {
+    if (!metaWindow) {
+      return null;
+    }
+    let appId = null;
+    try {
+      let tracker = Shell.WindowTracker.get_default();
+      let app = tracker.get_window_app(metaWindow);
+      if (app) {
+        appId = app.get_id();
+      }
+    } catch (err) {
+      appId = null;
+    }
+    let pid = null;
+    try {
+      pid = metaWindow.get_pid();
+    } catch (err) {
+      pid = null;
+    }
+    return matchIconForApp(this._dockIconRecords(), { appId, pid });
+  }
+
+  updateWindowsIconGeometry() {
+    (this.extension.docks || []).forEach((dock) => {
+      (dock._icons || []).forEach((icon) => {
+        let app = icon._appwell?.app;
+        if (!app || !app.get_windows) {
+          return;
+        }
+        let rect = this._iconScreenRect(icon);
+        if (!rect) {
+          return;
+        }
+        let box = this._createRect(rect.x, rect.y, rect.width, rect.height);
+        app.get_windows().forEach((w) => {
+          if (w.skip_taskbar) {
+            return;
+          }
+          try {
+            w.set_icon_geometry(box);
+          } catch (err) {
+            // GNOME 46 uses Meta.Rectangle, 48+ uses Mtk.Rectangle
           }
         });
+      });
+    });
+  }
+
+  // override compiz getIcon
+  compiz_getIcon(actor) {
+    let metaWindow = actor?.meta_window || actor?.get_meta_window?.();
+    let matched = this._iconForWindow(metaWindow);
+    if (matched) {
+      return lampTargetFromIcon(
+        matched,
+        matched.dock._position,
+        matched.dock._monitor
+      );
     }
 
-    if (!dashIcon) {
-      return { x: monitor.x, y: monitor.y, width: 0, height: 0 };
+    let docks = this.extension.docks || [];
+    let monitor =
+      Main.layoutManager.monitors[metaWindow ? metaWindow.get_monitor() : 0];
+    let dock =
+      docks.find((d) => monitor && d._monitorIndex == monitor.index) ||
+      docks[0];
+
+    if (dock && dock._background && dock._monitor) {
+      let pos = dock._background.get_transformed_position();
+      let x = Number.isFinite(pos?.[0])
+        ? pos[0] + dock._background.width / 2
+        : dock._monitor.x + dock._monitor.width / 2;
+      let y = Number.isFinite(pos?.[1]) ? pos[1] : dock._monitor.y;
+      return lampTargetFromIcon(
+        { x, y, width: 32, height: 32 },
+        dock._position,
+        dock._monitor
+      );
     }
 
-    // console.log('compiz-alike-magic-lamp-effect: getIcon');
-    // console.log(`x:${dashIcon.x} y:${dashIcon.y} w:${dashIcon.width} h:${dashIcon.height}`);
-    let x = dashIcon.x;
-    let y = dashIcon.y;
-    let w = 0; //dashIcon.width;
-    let h = 0; //dashIcon.height;
-
-    switch (dock._position) {
-      case 'left':
-        x = dock._monitor.x;
-        y += ofs;
-        break;
-      case 'right':
-        x = dock._monitor.x + dock._monitor.width;
-        y += ofs;
-        break;
-      case 'top':
-        y = dock._monitor.y;
-        x += ofs;
-        break;
-      case 'bottom':
-        y = dock._monitor.y + dock._monitor.height;
-        x += ofs;
-        break;
+    if (monitor) {
+      return lampTargetFromIcon(
+        {
+          x: monitor.x + monitor.width / 2,
+          y: monitor.y + monitor.height,
+          width: 32,
+          height: 32,
+        },
+        'bottom',
+        monitor
+      );
     }
 
-    dashIcon = {
-      x: x,
-      y: y,
-      width: w,
-      height: h,
-    };
-
-    return dashIcon;
+    return { x: 1, y: 1, width: 32, height: 32 };
   }
 
   hookBms(hook = true) {

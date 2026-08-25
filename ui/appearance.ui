@@ -41,6 +41,7 @@
         <property name="description" translatable="yes"/>
         <child>
           <object class="AdwActionRow">
+            <property name="visible">false</property>
             <property name="title" translatable="yes">Shrink Icons</property>
             <property name="subtitle" translatable="yes">Shrink the dash icons size.</property>
             <property name="activatable-widget">shrink-icons</property>
@@ -53,8 +54,8 @@
         </child>
         <child>
           <object class="AdwActionRow">
-            <property name="title" translatable="yes">Icon Size</property>
-            <property name="subtitle" translatable="yes">Adjust icon sizes with custom scale. Set to zero for default scale.</property>
+            <property name="title" translatable="yes">Size</property>
+            <property name="subtitle" translatable="yes">Scale icons and the dock together.</property>
             <property name="activatable-widget">icon-size</property>
             <child>
               <object class="GtkScale" id="icon-size">
@@ -73,7 +74,7 @@
         <child>
           <object class="AdwActionRow">
             <property name="title" translatable="yes">Icons Spacing</property>
-            <property name="subtitle" translatable="yes">Adjust icons spacing.</property>
+            <property name="subtitle" translatable="yes">Adjust icon spacing. Negative values pack icons tighter.</property>
             <property name="activatable-widget">icon-spacing</property>
             <child>
               <object class="GtkScale" id="icon-spacing">
@@ -343,8 +344,33 @@
         </child>
         <child>
           <object class="AdwActionRow">
+            <property name="title" translatable="yes">Liquid Glass</property>
+            <property name="subtitle" translatable="yes">Frosted dock plate with a top highlight and glass rim, like macOS.</property>
+            <property name="activatable-widget">liquid-glass</property>
+            <child>
+              <object class="GtkSwitch" id="liquid-glass">
+                <property name="valign">center</property>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwActionRow">
+            <property name="title" translatable="yes">Glass Mode</property>
+            <property name="subtitle" translatable="yes">Dark charcoal glass or light white glass. Used when Liquid Glass is on.</property>
+            <property name="activatable-widget">liquid-glass-mode</property>
+            <child>
+              <object class="GtkDropDown" id="liquid-glass-mode">
+                <property name="valign">center</property>
+                <property name="model">liquid-glass-mode-model</property>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwActionRow">
             <property name="title" translatable="yes">Background Color</property>
-            <property name="subtitle" translatable="yes">Set dock background color.</property>
+            <property name="subtitle" translatable="yes">Set dock background color. Ignored while Liquid Glass is on.</property>
             <property name="activatable-widget">background-color</property>
             <child>
               <object class="GtkColorButton" id="background-color">
@@ -709,7 +735,7 @@
     <property name="step-increment">0.01</property>
   </object>
   <object class="GtkAdjustment" id="icon-spacing-adjust">
-    <property name="lower">0.0</property>
+    <property name="lower">-1.0</property>
     <property name="upper">1.0</property>
     <property name="step-increment">0.01</property>
   </object>
@@ -764,6 +790,12 @@
       <item translatable="yes">Square</item>
       <item translatable="yes">Triangle</item>
       <item translatable="yes">Diamond</item>
+    </items>
+  </object>
+  <object class="GtkStringList" id="liquid-glass-mode-model">
+    <items>
+      <item translatable="yes">Dark</item>
+      <item translatable="yes">Light</item>
     </items>
   </object>
   <object class="GtkStringList" id="icon-effect-model">

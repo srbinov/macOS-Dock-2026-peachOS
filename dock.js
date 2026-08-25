@@ -21,6 +21,11 @@ import { DockItemList } from './dockItemMenu.js';
 import { AutoHide } from './autohide.js';
 import { Animator } from './animator.js';
 import {
+  iconSizeFromScale,
+  iconSpacedSize,
+  extraIconsVisible,
+} from './iconMetrics.js';
+import {
   get_distance_sqr,
   get_distance,
   isInRect,
@@ -468,27 +473,11 @@ export let Dock = GObject.registerClass(
     }
 
     _preferredIconSize() {
-      let preferredIconSizes = this._preferredIconSizes;
-      let iconSize = 64;
-      if (!preferredIconSizes) {
-        preferredIconSizes = [32];
-        for (let i = 16; i <= 128; i += 4) {
-          preferredIconSizes.push(i);
-        }
-        this._preferredIconSizes = preferredIconSizes;
-      }
-
-      //! why the need for upscaling
       let upscale = 1 + (2 - this._scaleFactor) || 1;
       if (upscale < 1) {
-        upscale = 1; // does scaleFactor go beyond 2x?
+        upscale = 1;
       }
-      // console.log(`scaleFactor:${this._scaleFactor} upscale:${upscale}`);
-      iconSize =
-        upscale *
-        (preferredIconSizes[
-          Math.floor(this.extension.icon_size * preferredIconSizes.length)
-        ] || 64);
+      let iconSize = upscale * iconSizeFromScale(this.extension.icon_size);
       iconSize *= this.extension.scale;
 
       if (this.extension._config.icon_size) {
@@ -736,7 +725,10 @@ export let Dock = GObject.registerClass(
         this._extraIcons.get_children().forEach((icon) => {
           this._inspectIcon(icon);
         });
-        this._extraIcons.visible = this._extraIcons.get_children().length > 1;
+        this._extraIcons.visible = extraIconsVisible(
+          this._extraIcons.get_children().length,
+          this.extension.separator_thickness
+        );
       }
 
       //--------------------
@@ -1058,19 +1050,12 @@ export let Dock = GObject.registerClass(
 
       let iconMargins = 0;
       let iconStyle = '';
-      if (this.extension.icon_spacing > 0) {
-        let margin = 8 * this.extension.icon_spacing;
-        if (vertical) {
-          iconStyle = `margin-top: ${margin}px; margin-bottom: ${margin}px;`;
-        } else {
-          iconStyle = `margin-left: ${margin}px; margin-right: ${margin}px;`;
-        }
-        iconMargins = margin * 2 * this._icons.length;
-      }
-
       let iconSize = this._preferredIconSize();
-      //! why not use icon_spacing? animation spread should only be when animated
-      let iconSizeSpaced = iconSize + 2 + 8 * animation_spread;
+      let iconSizeSpaced = iconSpacedSize(
+        iconSize,
+        this.extension.icon_spacing,
+        animation_spread
+      );
 
       let projectedWidth =
         iconSize +
@@ -1171,6 +1156,8 @@ export let Dock = GObject.registerClass(
         }
       }
 
+      this.extension.integrations?.updateWindowsIconGeometry();
+
       return true;
     }
 
@@ -1231,6 +1218,7 @@ export let Dock = GObject.registerClass(
 
       //! add layout here instead of at the
       this.animator.animate(dt);
+      this.extension.integrations?.updateWindowsIconGeometry();
 
       // hack to mitigate jerkiness when a new icon is inserted
       if (!this._pauseBounce || this._pauseBounce <= 0) {

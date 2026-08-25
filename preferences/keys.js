@@ -6,7 +6,7 @@
 
 import { PrefKeys } from './prefKeys.js';
 
-export const schemaId = 'org.gnome.shell.extensions.dash2dock-lite';
+export const schemaId = 'org.gnome.shell.extensions.macos-dock';
 
 export const SettingsKeys = () => {
   let settingsKeys = new PrefKeys();
@@ -32,7 +32,7 @@ export const SettingsKeys = () => {
       widget_type: 'switch',
     },
     'icon-size': {
-      default_value: 0,
+      default_value: 0.2,
       widget_type: 'scale',
     },
     'animate-icons-unmute': {
@@ -81,6 +81,17 @@ export const SettingsKeys = () => {
       default_value: 0.5,
       widget_type: 'scale',
       test: { pointer: 'slide-through', values: [0, 0.5, 1] },
+    },
+    'liquid-glass': {
+      default_value: true,
+      widget_type: 'switch',
+      themed: true,
+    },
+    'liquid-glass-mode': {
+      default_value: 0,
+      widget_type: 'dropdown',
+      test: { values: [0, 1] },
+      themed: true,
     },
     'background-color': {
       default_value: [0, 0, 0, 0.5],
@@ -169,12 +180,14 @@ export const SettingsKeys = () => {
       widget_type: 'switch',
     },
     'trash-icon': {
-      default_value: false,
+      default_value: true,
       widget_type: 'switch',
+      themed: true,
     },
     'downloads-icon': {
-      default_value: false,
+      default_value: true,
       widget_type: 'switch',
+      themed: true,
     },
     'downloads-path': {
       default_value: '',
@@ -288,13 +301,13 @@ export const SettingsKeys = () => {
       themed: true,
     },
     'separator-thickness': {
-      default_value: 0,
+      default_value: 1,
       widget_type: 'dropdown',
       test: { values: [0, 1, 2, 3] },
       themed: true,
     },
     'separator-color': {
-      default_value: [1, 1, 1, 1],
+      default_value: [1, 1, 1, 0.4],
       widget_type: 'color',
       themed: true,
     },
